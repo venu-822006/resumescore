@@ -9,6 +9,11 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  console.error('Fatal: JWT_SECRET environment variable is required.');
+  process.exit(1);
+}
 
 // Middleware
 app.use(cors());
@@ -35,7 +40,7 @@ const authMiddleware = (req, res, next) => {
   if (!token) return res.status(401).json({ error: 'Access denied' });
 
   try {
-    const verified = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    const verified = jwt.verify(token, JWT_SECRET);
     req.user = verified;
     next();
   } catch (err) {
@@ -61,7 +66,7 @@ app.post('/api/auth/register', async (req, res) => {
     await user.save();
 
     // Create token
-    const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET || 'your-secret-key');
+    const token = jwt.sign({ _id: user._id }, JWT_SECRET);
 
     res.json({ token, user: { _id: user._id, email, displayName } });
   } catch (err) {
@@ -82,7 +87,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!validPassword) return res.status(400).json({ error: 'Invalid password' });
 
     // Create token
-    const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET || 'your-secret-key');
+    const token = jwt.sign({ _id: user._id }, JWT_SECRET);
 
     res.json({ token, user: { _id: user._id, email, displayName: user.displayName } });
   } catch (err) {
